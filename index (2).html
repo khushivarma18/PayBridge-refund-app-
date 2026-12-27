@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayBridge — Refund Operations Console</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f1f3f6;
+      --border: #e2e5ec;
+      --text: #161922;
+      --text-muted: #5c6475;
+      --primary: #1a4fdb;
+      --primary-hover: #143fb0;
+      --primary-soft: #eef3ff;
+      --success: #0f7b4f;
+      --success-soft: #e9f7f0;
+      --warn: #9a5b00;
+      --warn-soft: #fff6e5;
+      --danger: #b42318;
+      --danger-soft: #fef1f0;
+      --purple: #5b3fd6;
+      --purple-soft: #f2efff;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    button, input, select { font-family: inherit; font-size: 14px; }
+
+    /* Entry / Login Screen */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(16, 24, 40, 0.06);
+      width: 100%;
+      max-width: 440px;
+      padding: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--text);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 20px; font-weight: 700; }
+    .login-sub { color: var(--text-muted); font-size: 13.5px; margin-bottom: 20px; }
+    .role-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 9px;
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+    .role-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 7px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .role-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-navy { background: #2c4c7e; color: #fff; }
+    .btn-navy:hover:not(:disabled) { background: #213a61; }
+    .btn-success { background: #1f7a5c; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #176048; }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; }
+
+    .demo-hints {
+      margin-top: 16px;
+      padding: 11px 12px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .error-msg {
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .topbar-right { font-size: 13px; color: var(--text-muted); }
+    .role-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .role-pill.store { background: var(--purple-soft); color: var(--purple); }
+
+    /* Main Workspace */
+    .container { max-width: 1220px; margin: 0 auto; padding: 20px 24px 40px; }
+    .security-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .search-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .store-select-wrap { display: flex; align-items: center; gap: 6px; }
+    .store-select-wrap select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .pill-count {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.08);
+    }
+    .pill.active .pill-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+
+    /* Two-column Workspace */
+    .workspace { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+    .case-list { display: flex; flex-direction: column; gap: 10px; }
+    .case-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .case-card:hover { border-color: #c5ccd8; }
+    .case-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+    .card-top, .card-meta, .lock-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-top { margin-bottom: 6px; }
+    .card-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+    .lock-line { margin-top: 8px; font-size: 11.5px; color: var(--text-muted); }
+    .case-id { font-weight: 700; font-size: 14px; }
+    .store-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-hold { background: var(--warn-soft); color: var(--warn); }
+    .b-retry { background: var(--danger-soft); color: var(--danger); }
+    .b-sent { background: var(--purple-soft); color: var(--purple); }
+    .b-done { background: var(--success-soft); color: var(--success); }
+
+    /* Detail Panel */
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .detail-title { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 700; }
+    .detail-sub { font-size: 13.5px; color: var(--text-muted); margin-top: 3px; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .handover-strip {
+      background: var(--purple-soft);
+      border: 1px solid #d9d0ff;
+      color: var(--purple);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 5-Step Progress Track */
+    .track-wrap { margin: 18px 0 22px; }
+    .track-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .track-grid::before {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: 10%;
+      right: 10%;
+      height: 4px;
+      background: #dce1e7;
+      z-index: 1;
+      border-radius: 99px;
+    }
+    .track-fill {
+      position: absolute;
+      top: 16px;
+      left: 10%;
+      height: 4px;
+      background: #1f7a5c;
+      z-index: 2;
+      border-radius: 99px;
+    }
+    .track-fill.fail { background: #b83b3b; }
+    .node { position: relative; z-index: 3; text-align: center; }
+    .dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      margin: 0 auto 7px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e9edf2;
+      color: var(--text-muted);
+    }
+    .dot.done { background: #1f7a5c; color: #fff; }
+    .dot.now { background: #2c4c7e; color: #fff; }
+    .dot.fail { background: #b83b3b; color: #fff; }
+    .node small { font-size: 12px; color: var(--text-muted); display: block; }
+    .node.done small, .node.now small { color: var(--text); font-weight: 700; }
+
+    /* 3-Column Info Cards */
+    .meta-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 640px) {
+      .meta-3 { grid-template-columns: 1fr; }
+      .node small { font-size: 10.5px; }
+    }
+    .meta-box {
+      background: #fcfbf8;
+      border: 1px solid #e1ddd3;
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .meta-box span { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .meta-box strong { font-size: 15px; color: var(--text); font-weight: 700; }
+
+    /* Guidance & Customer Message Card */
+    .guidance-box {
+      background: #fcfbf8;
+      border: 1px solid #e1ddd3;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .guidance-box strong { display: block; margin-bottom: 2px; }
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+
+    .msg-card {
+      background: #f4f8ff;
+      border: 1px solid #cfe0ff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .msg-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .msg-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #1a4fdb;
+      text-transform: uppercase;
+    }
+    .msg-card-body {
+      font-size: 13.5px;
+      color: #1f2937;
+      white-space: pre-line;
+      line-height: 1.55;
+      background: #ffffff;
+      border: 1px solid #dbe7ff;
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .history-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    ul.history-log { margin-left: 18px; font-size: 13.5px; color: #36414d; list-style: disc; }
+    ul.history-log li { margin-bottom: 5px; }
+
+    /* Bill Drawer */
+    .overlay { position: fixed; inset: 0; background: rgba(20, 27, 36, 0.36); display: none; z-index: 40; }
+    .overlay.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -410px;
+      width: 370px;
+      max-width: 92vw;
+      height: 100vh;
+      background: var(--surface);
+      padding: 20px;
+      z-index: 50;
+      transition: right 0.22s ease;
+      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.14);
+      overflow-y: auto;
+    }
+    .drawer.open { right: 0; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 6px; text-align: left; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ENTRY / LOGIN SCREEN -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-mark">PB</div>
+        <h1>PayBridge Refunds</h1>
+      </div>
+      <p class="login-sub">Role-based refund verification and handover console.</p>
+
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" id="tabStore">Store Staff</button>
+        <button type="button" class="role-tab" id="tabSupport">Support Team</button>
+      </div>
+
+      <div id="loginError" class="error-msg"></div>
+
+      <!-- Store Staff Login -->
+      <div id="storeLoginBox">
+        <div class="field">
+          <label for="storeCodeInput">Store Code</label>
+          <input id="storeCodeInput" type="text" value="UT-101" placeholder="e.g. UT-101" />
+        </div>
+        <button type="button" id="btnOpenStore" class="btn btn-primary" style="width:100%;">Open Store View</button>
+      </div>
+
+      <!-- Support Team Login -->
+      <div id="supportLoginBox" class="hidden">
+        <div class="field">
+          <label for="agentSelect">Support Agent</label>
+          <select id="agentSelect">
+            <option value="Neha">Neha</option>
+            <option value="Rohan">Rohan</option>
+            <option value="Kabir">Kabir</option>
+            <option value="Pooja">Pooja</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="supportPinInput">Team Access Code</label>
+          <input id="supportPinInput" type="password" value="1234" placeholder="Enter 4-digit PIN" />
+        </div>
+        <button type="button" id="btnOpenSupport" class="btn btn-primary" style="width:100%;">Open Support View</button>
+      </div>
+
+      <div class="demo-hints">
+        <strong>Demo Store Codes:</strong> UT-101 (UrbanThreads), SS-202 (StyleStreet), KT-303 (KickTown)<br />
+        <strong>Support Code:</strong> 1234
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div id="appScreen" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand" style="margin:0;">
+          <div class="brand-mark">PB</div>
+          <h1 style="font-size:17px;">PayBridge</h1>
+        </div>
+        <span id="rolePill" class="role-pill">Support View</span>
+      </div>
+      <div class="topbar-right">
+        <span id="sessionLabel">Signed in as Neha</span>
+        <button type="button" id="btnResetDemo" class="btn btn-secondary btn-sm">Reset Demo Data</button>
+        <button type="button" id="btnSignOut" class="btn btn-secondary btn-sm">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="security-note">
+        <span>Zero card data (PAN/CVV) stored or displayed. Only purchase dates, store codes, and bank reference IDs.</span>
+        <span id="scopeSummary">Showing all stores</span>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <input id="searchBox" class="search-input" type="text" placeholder="Search Refund ID, Order ID, Item, Store Code, or Bank Ref..." />
+        <div id="storeFilterWrap" class="store-select-wrap">
+          <select id="storeFilterSelect"></select>
+          <button type="button" id="pinStoreBtn" class="btn btn-secondary btn-sm">Pin</button>
+        </div>
+        <div class="filter-pills" id="filterPills"></div>
+      </div>
+
+      <!-- Two-column Workspace -->
+      <div class="workspace">
+        <div id="caseList" class="case-list"></div>
+        <div id="detailPanel" class="detail-panel"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SLIDE-OUT ORDER BILL DRAWER -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="billDrawer">
+    <div class="drawer-head">
+      <h3 style="font-family:Georgia,serif; font-size:20px; font-weight:700;">Order Bill</h3>
+      <button type="button" id="btnCloseBill" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="billBody"></div>
+  </aside>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORES = {
+        "UT-101": { code: "UT-101", name: "UrbanThreads" },
+        "SS-202": { code: "SS-202", name: "StyleStreet" },
+        "KT-303": { code: "KT-303", name: "KickTown" }
+      };
+
+      var SUPPORT_PIN = "1234";
+      var STEPS = ["Requested", "At Bank", "Bank Check", "Processing", "Bank Credited"];
+
+      function getInitialCases() {
+        return [
+          {
+            id: "RF-901",
+            orderId: "ORD-44821",
+            item: "Cotton Hoodie",
+            storeCode: "UT-101",
+            amount: 2499,
+            purchaseDate: "12 Dec 2026",
+            bankRef: "UTRB9920141",
+            category: "Invoice Reuse",
+            status: "STUCK",
+            stage: 2,
+            condition: "Invoice missing",
+            eta: "3-5 days",
+            expectedDate: "30 Dec 2026",
+            guidance: "Saved invoice reuse karo ya attach karo.",
+            lockedBy: null,
+            sentMeta: null,
+            bill: [
+              { name: "Cotton Hoodie", qty: 1, price: "₹2,249" },
+              { name: "GST", qty: 1, price: "₹250" }
+            ],
+            log: ["Refund request logged.", "Bank asked for invoice reuse."]
+          },
+          {
+            id: "RF-902",
+            orderId: "ORD-44903",
+            item: "Denim Jacket",
+            storeCode: "UT-101",
+            amount: 5890,
+            purchaseDate: "20 Dec 2026",
+            bankRef: "UTRB9920890",
+            category: "Compliance Hold",
+            status: "HOLD",
+            stage: 3,
+            condition: "Bank compliance hold",
+            eta: "2-4 days",
+            expectedDate: "29 Dec 2026",
+            guidance: "Original purchase date verify karke handover bhejo.",
+            lockedBy: "Rohan",
+            sentMeta: null,
+            bill: [
+              { name: "Denim Jacket", qty: 1, price: "₹5,300" },
+              { name: "GST", qty: 1, price: "₹590" }
+            ],
+            log: ["Refund request logged.", "Awaiting support clearance after compliance check."]
+          },
+          {
+            id: "RF-903",
+            orderId: "ORD-51012",
+            item: "Classic Polo Tee",
+            storeCode: "SS-202",
+            amount: 1299,
+            purchaseDate: "19 Dec 2026",
+            bankRef: "SSRB7730112",
+            category: "Safe Retry",
+            status: "RETRY",
+            stage: 2,
+            condition: "Reference mismatch",
+            eta: "4-6 days",
+            expectedDate: "31 Dec 2026",
+            guidance: "Apne lock ke saath 1 safe retry bhejo.",
+            lockedBy: null,
+            sentMeta: null,
+            bill: [
+              { name: "Classic Polo Tee", qty: 1, price: "₹1,160" },
+              { name: "GST", qty: 1, price: "₹139" }
+            ],
+            log: ["Refund request logged.", "Safe retry available using idempotent reference key."]
+          },
+          {
+            id: "RF-904",
+            orderId: "ORD-51044",
+            item: "Linen Trousers",
+            storeCode: "SS-202",
+            amount: 3450,
+            purchaseDate: "17 Dec 2026",
+            bankRef: "SSRB7730499",
+            category: "Reference Fix",
+            status: "SENT",
+            stage: 4,
+            condition: "Bank processing in progress",
+            eta: "1-2 days",
+            expectedDate: "28 Dec 2026",
+            guidance: "Bank processing queue mein hai; Store Staff ko handover bhej diya gaya hai.",
+            lockedBy: "Neha",
+            sentMeta: { by: "Neha", at: "26 Dec 2026, 2:15 PM", summary: "Reference aligned and refund re-initiated." },
+            bill: [
+              { name: "Linen Trousers", qty: 1, price: "₹3,100" },
+              { name: "GST", qty: 1, price: "₹350" }
+            ],
+            log: ["Refund request logged.", "Reference aligned by Neha.", "Sent to StyleStreet staff."]
+          },
+          {
+            id: "RF-905",
+            orderId: "ORD-60219",
+            item: "Running Sneakers",
+            storeCode: "KT-303",
+            amount: 4199,
+            purchaseDate: "21 Dec 2026",
+            bankRef: "KTRB5510293",
+            category: "Safe Retry",
+            status: "OPEN",
+            stage: 1,
+            condition: "Webhook timeout",
+            eta: "3-5 days",
+            expectedDate: "30 Dec 2026",
+            guidance: "Store cancellation logged; bank reference check karke safe retry bhejo.",
+            lockedBy: null,
+            sentMeta: null,
+            bill: [
+              { name: "Running Sneakers", qty: 1, price: "₹3,750" },
+              { name: "GST", qty: 1, price: "₹449" }
+            ],
+            log: ["Store cancellation logged.", "Needs bank reference check."]
+          },
+          {
+            id: "RF-906",
+            orderId: "ORD-60255",
+            item: "Canvas Cap & Socks",
+            storeCode: "KT-303",
+            amount: 1850,
+            purchaseDate: "16 Dec 2026",
+            bankRef: "KTRB5510884",
+            category: "Invoice Reuse",
+            status: "RESOLVED",
+            stage: 5,
+            condition: "Settled by bank",
+            eta: "0 days",
+            expectedDate: "Credited (25 Dec)",
+            guidance: "Bank ne customer account mein credit kar diya.",
+            lockedBy: null,
+            sentMeta: { by: "Pooja", at: "25 Dec 2026, 5:40 PM", summary: "Settled to original bank rail." },
+            bill: [
+              { name: "Canvas Cap & Socks", qty: 1, price: "₹1,650" },
+              { name: "GST", qty: 1, price: "₹200" }
+            ],
+            log: ["Refund request logged.", "Invoice reference reused.", "Settled to original bank rail."]
+          }
+        ];
+      }
+
+      var session = null;
+      var activeFilter = "ALL";
+      var selectedStoreFilter = "ALL";
+      var pinnedStores = [];
+      var selectedCaseId = "RF-901";
+      var cases = getInitialCases();
+
+      function showToast(msg) {
+        var t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(function () { t.classList.remove("show"); }, 2200);
+      }
+
+      function copyToClipboard(text, msg) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(msg);
+        } catch (err) {
+          showToast("Copied to clipboard");
+        }
+      }
+
+      function switchLoginTab(tab) {
+        var isStore = tab === "store";
+        document.getElementById("tabStore").classList.toggle("active", isStore);
+        document.getElementById("tabSupport").classList.toggle("active", !isStore);
+        document.getElementById("storeLoginBox").classList.toggle("hidden", !isStore);
+        document.getElementById("supportLoginBox").classList.toggle("hidden", isStore);
+        document.getElementById("loginError").style.display = "none";
+      }
+
+      function showLoginError(msg) {
+        var el = document.getElementById("loginError");
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+
+      function loginStore() {
+        var code = document.getElementById("storeCodeInput").value.trim().toUpperCase();
+        if (!STORES[code]) {
+          showLoginError("Invalid Store Code. Try UT-101, SS-202, or KT-303.");
+          return;
+        }
+        session = { role: "store", storeCode: code };
+        activeFilter = "ALL";
+        selectedStoreFilter = code;
+        selectedCaseId = cases[0].id;
+        enterApp();
+      }
+
+      function loginSupport() {
+        var pin = document.getElementById("supportPinInput").value.trim();
+        var agent = document.getElementById("agentSelect").value;
+        if (pin !== SUPPORT_PIN) {
+          showLoginError("Incorrect Support Code. Use 1234 for demo.");
+          return;
+        }
+        session = { role: "support", agent: agent };
+        activeFilter = "ALL";
+        selectedStoreFilter = "ALL";
+        selectedCaseId = cases[0].id;
+        enterApp();
+      }
+
+      function enterApp() {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("appScreen").classList.remove("hidden");
+        var pill = document.getElementById("rolePill");
+        var label = document.getElementById("sessionLabel");
+        var storeWrap = document.getElementById("storeFilterWrap");
+        var scope = document.getElementById("scopeSummary");
+
+        if (session.role === "store") {
+          var store = STORES[session.storeCode];
+          pill.textContent = "Store Staff View (Read-Only)";
+          pill.className = "role-pill store";
+          label.textContent = store.name + " (" + store.code + ")";
+          storeWrap.classList.add("hidden");
+          scope.textContent = "Showing only " + store.name + " (" + store.code + ")";
+        } else {
+          pill.textContent = "Support View";
+          pill.className = "role-pill";
+          label.textContent = "Agent: " + session.agent;
+          storeWrap.classList.remove("hidden");
+          scope.textContent = "Multi-store access enabled";
+        }
+        render();
+      }
+
+      function logout() {
+        session = null;
+        toggleBill(false);
+        document.getElementById("appScreen").classList.add("hidden");
+        document.getElementById("loginScreen").classList.remove("hidden");
+      }
+
+      function resetDemoData() {
+        cases = getInitialCases();
+        pinnedStores = [];
+        activeFilter = "ALL";
+        selectedStoreFilter = session && session.role === "store" ? session.storeCode : "ALL";
+        selectedCaseId = cases[0].id;
+        showToast("Demo data reset to initial state");
+        render();
+      }
+
+      function statusBadgeClass(status) {
+        if (status === "OPEN" || status === "STUCK" || status === "HOLD") return "b-hold";
+        if (status === "RETRY") return "b-retry";
+        if (status === "SENT") return "b-sent";
+        return "b-done";
+      }
+
+      function buildCustomerMessage(c) {
+        return (
+          "Hi! Refund " + c.id + " (₹" + c.amount.toLocaleString("en-IN") + ", " + c.item + ") is currently " + c.condition + ".\n" +
+          "Expected credit: " + c.expectedDate + " (" + c.eta + "). Ref: " + c.bankRef + "."
+        );
+      }
+
+      function populateStoreDropdown() {
+        if (!session) return;
+        var sel = document.getElementById("storeFilterSelect");
+        var totalPending = 0;
+        for (var i = 0; i < cases.length; i++) {
+          if (cases[i].status !== "RESOLVED" && cases[i].status !== "SENT") totalPending++;
+        }
+
+        var keys = Object.keys(STORES).sort(function (a, b) {
+          return (pinnedStores.indexOf(a) !== -1 ? 0 : 1) - (pinnedStores.indexOf(b) !== -1 ? 0 : 1);
+        });
+
+        var html = '<option value="ALL">All Stores (' + totalPending + ' pending)</option>';
+        for (var k = 0; k < keys.length; k++) {
+          var code = keys[k];
+          var pin = pinnedStores.indexOf(code) !== -1 ? "★ " : "";
+          var pending = 0;
+          for (var j = 0; j < cases.length; j++) {
+            if (cases[j].storeCode === code && cases[j].status !== "RESOLVED" && cases[j].status !== "SENT") {
+              pending++;
+            }
+          }
+          html += '<option value="' + code + '">' + pin + STORES[code].name + ' (' + code + ') • ' + pending + ' pending</option>';
+        }
+        sel.innerHTML = html;
+        sel.value = selectedStoreFilter;
+
+        var pinBtn = document.getElementById("pinStoreBtn");
+        pinBtn.disabled = selectedStoreFilter === "ALL";
+        pinBtn.textContent = pinnedStores.indexOf(selectedStoreFilter) !== -1 ? "Unpin" : "Pin";
+      }
+
+      function togglePinStore() {
+        if (selectedStoreFilter === "ALL") return;
+        var idx = pinnedStores.indexOf(selectedStoreFilter);
+        if (idx !== -1) {
+          pinnedStores.splice(idx, 1);
+          showToast(selectedStoreFilter + " unpinned");
+        } else {
+          pinnedStores.push(selectedStoreFilter);
+          showToast(selectedStoreFilter + " pinned to top");
+        }
+        render();
+      }
+
+      function countForFilter(filterId) {
+        var count = 0;
+        for (var i = 0; i < cases.length; i++) {
+          var c = cases[i];
+          if (selectedStoreFilter !== "ALL" && c.storeCode !== selectedStoreFilter) continue;
+
+          if (filterId === "ALL") {
+            if (session.role === "support" && c.status === "SENT") continue;
+            count++;
+          } else if (filterId === "MY_LOCKS") {
+            if (c.lockedBy === session.agent) count++;
+          } else if (session.role === "store" && filterId === "OPEN") {
+            if (["OPEN", "STUCK", "HOLD", "RETRY"].indexOf(c.status) !== -1) count++;
+          } else if (c.status === filterId) {
+            count++;
+          }
+        }
+        return count;
+      }
+
+      function renderFilterPills() {
+        var container = document.getElementById("filterPills");
+        var items = session.role === "support"
+          ? [
+              { id: "ALL", label: "All" },
+              { id: "MY_LOCKS", label: "My Locked" },
+              { id: "STUCK", label: "Stuck" },
+              { id: "OPEN", label: "Open" },
+              { id: "HOLD", label: "Hold" },
+              { id: "RETRY", label: "Retry" },
+              { id: "SENT", label: "SENT" },
+              { id: "RESOLVED", label: "Resolved" }
+            ]
+          : [
+              { id: "ALL", label: "All" },
+              { id: "SENT", label: "SENT" },
+              { id: "OPEN", label: "In Progress" },
+              { id: "RESOLVED", label: "Resolved" }
+            ];
+
+        var html = "";
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          html += '<button type="button" class="pill ' + (activeFilter === it.id ? 'active' : '') + '" data-filter="' + it.id + '">' +
+            it.label + '<span class="pill-count">' + countForFilter(it.id) + '</span></button>';
+        }
+        container.innerHTML = html;
+
+        var btns = container.querySelectorAll(".pill");
+        for (var b = 0; b < btns.length; b++) {
+          btns[b].addEventListener("click", function () {
+            activeFilter = this.getAttribute("data-filter");
+            render();
+          });
+        }
+      }
+
+      function renderTrack(c) {
+        var isFail = c.stage === -1;
+        var pct = isFail ? 38 : Math.max(0, ((c.stage - 1) / (STEPS.length - 1)) * 80);
+        var nodes = "";
+        for (var i = 0; i < STEPS.length; i++) {
+          var n = i + 1;
+          var cls = "";
+          var icon = String(n);
+          if (isFail) {
+            if (n <= 2) { cls = "done"; icon = "✓"; }
+            else if (n === 3) { cls = "fail"; icon = "!"; }
+          } else if (n < c.stage || c.stage === 5) {
+            cls = "done"; icon = "✓";
+          } else if (n === c.stage) {
+            cls = "now";
+          }
+          nodes += '<div class="node ' + cls + '"><div class="dot ' + cls + '">' + icon + '</div><small>' + STEPS[i] + '</small></div>';
+        }
+        return '<div class="track-wrap"><div class="track-grid"><div class="track-fill ' + (isFail ? 'fail' : '') + '" style="width:' + pct + '%"></div>' + nodes + '</div></div>';
+      }
+
+      function findCaseById(id) {
+        for (var i = 0; i < cases.length; i++) {
+          if (cases[i].id === id) return cases[i];
+        }
+        return null;
+      }
+
+      function toggleBill(open) {
+        var c = findCaseById(selectedCaseId);
+        if (open && c) {
+          var store = STORES[c.storeCode];
+          var rows = "";
+          for (var i = 0; i < c.bill.length; i++) {
+            var b = c.bill[i];
+            rows += '<tr><td>' + b.name + '</td><td>' + b.qty + '</td><td>' + b.price + '</td></tr>';
+          }
+          document.getElementById("billBody").innerHTML =
+            '<div style="font-size:12.5px;color:#5c6475;">' + store.name + ' (' + store.code + ') • ' + c.id + ' • ' + c.orderId + '</div>' +
+            '<div style="font-size:12.5px;color:#5c6475;margin-top:2px;">Purchased on: <strong>' + c.purchaseDate + '</strong> • Ref: ' + c.bankRef + '</div>' +
+            '<div style="font-size:22px;font-weight:700;margin:10px 0;">₹' + c.amount.toLocaleString("en-IN") + '</div>' +
+            '<span class="badge ' + statusBadgeClass(c.status) + '">' + c.status + '</span>' +
+            '<table><tr><th>Item</th><th>Qty</th><th>Price</th></tr>' + rows +
+            '<tr><td><strong>Total</strong></td><td></td><td><strong>₹' + c.amount.toLocaleString("en-IN") + '</strong></td></tr></table>' +
+            '<div class="guidance-box" style="margin-top:14px;"><strong>Card Data Stored: 0</strong>PAN, card number, ya CVV store/show nahi hota.</div>';
+        }
+        document.getElementById("overlay").classList.toggle("open", open);
+        document.getElementById("billDrawer").classList.toggle("open", open);
+      }
+
+      function renderDetail(c) {
+        var panel = document.getElementById("detailPanel");
+        var store = STORES[c.storeCode];
+        var handoverHtml = c.sentMeta
+          ? '<div class="handover-strip"><div><strong>Sent to Store Staff:</strong> ' + c.sentMeta.summary + '</div><div>By ' + c.sentMeta.by + ' • ' + c.sentMeta.at + '</div></div>'
+          : '';
+
+        var buttonsHtml = "";
+        if (session.role === "store") {
+          buttonsHtml =
+            '<div class="action-buttons">' +
+              '<button type="button" class="btn btn-secondary" id="btnCopyUpdate">Copy Customer Update</button>' +
+              '<button type="button" class="btn btn-secondary" id="btnCopyRef">Copy Bank Ref</button>' +
+            '</div>';
+        } else {
+          var other = c.lockedBy && c.lockedBy !== session.agent;
+          var lockLabel = c.lockedBy ? 'Unlock (' + c.lockedBy + ')' : 'Lock (' + session.agent + ')';
+          buttonsHtml =
+            '<div class="action-buttons">' +
+              '<button type="button" class="btn btn-secondary" id="btnLock" ' + (other ? 'disabled' : '') + '>' + lockLabel + '</button>' +
+              '<button type="button" class="btn btn-secondary" id="btnReuse">Invoice Reuse</button>' +
+              '<button type="button" class="btn btn-navy" id="btnRetry" ' + (other ? 'disabled' : '') + '>Safe Retry</button>' +
+              '<button type="button" class="btn btn-success" id="btnSend" ' + (other ? 'disabled' : '') + '>Send to Store Staff</button>' +
+            '</div>';
+        }
+
+        var msgCardHtml = session.role === "store"
+          ? '<div class="msg-card">' +
+              '<div class="msg-card-head">' +
+                '<span class="msg-card-title">Customer Update Message (WhatsApp / SMS Ready)</span>' +
+                '<button type="button" class="btn btn-secondary btn-sm" id="btnCopyCardMsg">Copy Message</button>' +
+              '</div>' +
+              '<div class="msg-card-body">' + buildCustomerMessage(c) + '</div>' +
+            '</div>'
+          : '<div class="msg-card">' +
+              '<div class="msg-card-head">' +
+                '<span class="msg-card-title">Customer Message (Preview)</span>' +
+              '</div>' +
+              '<div class="msg-card-body">' + buildCustomerMessage(c) + '</div>' +
+            '</div>';
+
+        var logItems = "";
+        for (var i = 0; i < c.log.length; i++) {
+          logItems += '<li>' + c.log[i] + '</li>';
+        }
+
+        panel.innerHTML =
+          '<div class="detail-header">' +
+            '<div>' +
+              '<div class="detail-title">' + c.id + ' · ₹' + c.amount.toLocaleString("en-IN") + '</div>' +
+              '<div class="detail-sub">' + c.item + ' • ' + store.name + ' • Bought ' + c.purchaseDate + ' • Lock: ' + (c.lockedBy || "None") + '</div>' +
+            '</div>' +
+            '<div class="header-right">' +
+              '<span class="badge ' + statusBadgeClass(c.status) + '">' + c.status + '</span>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnViewBill">View Bill</button>' +
+            '</div>' +
+          '</div>' +
+          handoverHtml +
+          renderTrack(c) +
+          '<div class="meta-3">' +
+            '<div class="meta-box"><span>Current Condition</span><strong>' + c.condition + '</strong></div>' +
+            '<div class="meta-box"><span>Time Needed</span><strong>' + c.eta + '</strong></div>' +
+            '<div class="meta-box"><span>Expected Date</span><strong>' + c.expectedDate + '</strong></div>' +
+          '</div>' +
+          '<div class="guidance-box"><strong>Guidance:</strong>' + c.guidance + '</div>' +
+          buttonsHtml +
+          msgCardHtml +
+          '<div class="history-title">History</div>' +
+          '<ul class="history-log">' + logItems + '</ul>';
+
+        document.getElementById("btnViewBill").addEventListener("click", function () { toggleBill(true); });
+
+        var btnCopyUpdate = document.getElementById("btnCopyUpdate");
+        if (btnCopyUpdate) {
+          btnCopyUpdate.addEventListener("click", function () {
+            copyToClipboard(buildCustomerMessage(c), "Customer update message copied!");
+          });
+        }
+
+        var btnCopyCardMsg = document.getElementById("btnCopyCardMsg");
+        if (btnCopyCardMsg) {
+          btnCopyCardMsg.addEventListener("click", function () {
+            copyToClipboard(buildCustomerMessage(c), "Customer update message copied!");
+          });
+        }
+
+        var btnCopyRef = document.getElementById("btnCopyRef");
+        if (btnCopyRef) {
+          btnCopyRef.addEventListener("click", function () {
+            copyToClipboard(c.bankRef, "Bank Ref copied");
+          });
+        }
+
+        var btnLock = document.getElementById("btnLock");
+        if (btnLock) {
+          btnLock.addEventListener("click", function () {
+            if (!c.lockedBy) {
+              c.lockedBy = session.agent;
+              c.log.push(session.agent + " locked case " + c.id + ".");
+              showToast(c.id + " locked by " + session.agent);
+            } else if (c.lockedBy === session.agent) {
+              c.lockedBy = null;
+              c.log.push(session.agent + " unlocked case " + c.id + ".");
+              showToast(c.id + " unlocked");
+            }
+            render();
+          });
+        }
+
+        var btnReuse = document.getElementById("btnReuse");
+        if (btnReuse) {
+          btnReuse.addEventListener("click", function () {
+            c.stage = Math.max(c.stage, 3);
+            c.condition = "Invoice reused";
+            c.guidance = "Saved invoice record attached; ab safe retry ya handover bhej sakte ho.";
+            c.log.push("Invoice reused from saved order record by " + session.agent + ".");
+            showToast("Invoice reused");
+            render();
+          });
+        }
+
+        var btnRetry = document.getElementById("btnRetry");
+        if (btnRetry) {
+          btnRetry.addEventListener("click", function () {
+            c.stage = 4;
+            c.status = "OPEN";
+            c.condition = "Bank processing in progress";
+            c.eta = "1-2 days";
+            c.expectedDate = "28 Dec 2026";
+            c.guidance = "Safe retry sent; Store Staff ko handover bhej sakte ho.";
+            c.log.push(session.agent + " sent 1 safe retry to bank processing queue.");
+            showToast("Safe retry executed");
+            render();
+          });
+        }
+
+        var btnSend = document.getElementById("btnSend");
+        if (btnSend) {
+          btnSend.addEventListener("click", function () {
+            var nowStr = "26 Dec 2026, " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            c.stage = 4;
+            c.status = "SENT";
+            c.sentMeta = {
+              by: session.agent,
+              at: nowStr,
+              summary: "Verified (" + c.condition + ") and handed over to " + STORES[c.storeCode].name + " staff."
+            };
+            c.log.push(session.agent + " handed over " + c.id + " to Store Staff at " + nowStr + ".");
+            showToast(c.id + " moved to SENT & synced to Store View!");
+            render();
+          });
+        }
+      }
+
+      function render() {
+        if (!session) return;
+        populateStoreDropdown();
+        renderFilterPills();
+
+        var q = document.getElementById("searchBox").value.trim().toLowerCase();
+        var visible = [];
+        for (var i = 0; i < cases.length; i++) {
+          var c = cases[i];
+          if (selectedStoreFilter !== "ALL" && c.storeCode !== selectedStoreFilter) continue;
+
+          if (activeFilter === "ALL") {
+            if (session.role === "support" && c.status === "SENT") continue;
+          } else if (activeFilter === "MY_LOCKS") {
+            if (c.lockedBy !== session.agent) continue;
+          } else if (session.role === "store" && activeFilter === "OPEN") {
+            if (["OPEN", "STUCK", "HOLD", "RETRY"].indexOf(c.status) === -1) continue;
+          } else if (c.status !== activeFilter) {
+            continue;
+          }
+
+          if (q) {
+            var hay = (c.id + " " + c.orderId + " " + c.item + " " + c.storeCode + " " + STORES[c.storeCode].name + " " + c.bankRef).toLowerCase();
+            if (hay.indexOf(q) === -1) continue;
+          }
+          visible.push(c);
+        }
+
+        var listEl = document.getElementById("caseList");
+        if (!visible.length) {
+          listEl.innerHTML = '<div class="empty-state">No refunds match the current filter.</div>';
+          document.getElementById("detailPanel").innerHTML = '<div class="empty-state">Select a refund case to view details.</div>';
+          return;
+        }
+
+        var foundSelected = null;
+        for (var s = 0; s < visible.length; s++) {
+          if (visible[s].id === selectedCaseId) { foundSelected = visible[s]; break; }
+        }
+        if (!foundSelected) {
+          selectedCaseId = visible[0].id;
+          foundSelected = visible[0];
+        }
+
+        var listHtml = "";
+        for (var v = 0; v < visible.length; v++) {
+          var item = visible[v];
+          var pinBadge = pinnedStores.indexOf(item.storeCode) !== -1 && session.role === "support" ? "★ " : "";
+          listHtml +=
+            '<div class="case-card ' + (item.id === selectedCaseId ? 'active' : '') + '" data-case-id="' + item.id + '">' +
+              '<div class="card-top"><div><span class="case-id">' + item.id + '</span> <span class="store-tag">' + pinBadge + item.storeCode + '</span></div>' +
+              '<span class="badge ' + statusBadgeClass(item.status) + '">' + item.status + '</span></div>' +
+              '<div style="font-size:13px;color:#2b313e;">' + item.item + ' • ' + item.condition + '</div>' +
+              '<div class="card-meta"><span>' + STORES[item.storeCode].name + ' • ' + item.orderId + '</span><strong>₹' + item.amount.toLocaleString("en-IN") + '</strong></div>' +
+              '<div class="lock-line"><span>' + item.category + '</span><span>' + (item.lockedBy ? 'Locked: ' + item.lockedBy : 'Unlocked') + '</span></div>' +
+            '</div>';
+        }
+        listEl.innerHTML = listHtml;
+
+        var cards = listEl.querySelectorAll(".case-card");
+        for (var d = 0; d < cards.length; d++) {
+          cards[d].addEventListener("click", function () {
+            selectedCaseId = this.getAttribute("data-case-id");
+            render();
+          });
+        }
+
+        renderDetail(foundSelected);
+      }
+
+      // Wire static UI controls
+      document.getElementById("tabStore").addEventListener("click", function () { switchLoginTab("store"); });
+      document.getElementById("tabSupport").addEventListener("click", function () { switchLoginTab("support"); });
+      document.getElementById("btnOpenStore").addEventListener("click", loginStore);
+      document.getElementById("btnOpenSupport").addEventListener("click", loginSupport);
+      document.getElementById("btnResetDemo").addEventListener("click", resetDemoData);
+      document.getElementById("btnSignOut").addEventListener("click", logout);
+      document.getElementById("searchBox").addEventListener("input", render);
+      document.getElementById("storeFilterSelect").addEventListener("change", function () {
+        selectedStoreFilter = this.value;
+        render();
+      });
+      document.getElementById("pinStoreBtn").addEventListener("click", togglePinStore);
+      document.getElementById("overlay").addEventListener("click", function () { toggleBill(false); });
+      document.getElementById("btnCloseBill").addEventListener("click", function () { toggleBill(false); });
+    })();
+  </script>
+</body>
+</html>
